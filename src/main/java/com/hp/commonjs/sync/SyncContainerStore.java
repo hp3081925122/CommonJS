@@ -174,7 +174,7 @@ public final class SyncContainerStore {
             playerMap.putIfAbsent(def.key(), SyncValueCodec.deepCopy(def.defaultValue()));
             return;
         }
-        if (def.options().keepOnReload() && playerMap.containsKey(def.key())) {
+        if (playerMap.containsKey(def.key())) {
             return;
         }
         playerMap.put(def.key(), SyncValueCodec.deepCopy(def.defaultValue()));

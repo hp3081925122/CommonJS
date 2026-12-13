@@ -14,6 +14,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
@@ -30,12 +31,13 @@ public final class CommonJS {
         CommonJSPaths.ensureDirectories();
         CommonJSNetwork.register();
 
-        MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
+        // 生命周期加载钩子使用 HIGH 优先级，确保在 KubeJS 的 ServerEvents.loaded / PlayerEvents.loggedIn / cloned 之前完成持久化恢复与初始化
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(this::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
-        MinecraftForge.EVENT_BUS.addListener(this::onPlayerClone);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onPlayerClone);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
         if (FMLEnvironment.dist.isClient()) {
