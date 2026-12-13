@@ -5,6 +5,7 @@ import com.hp.commonjs.sync.SyncValueCodec;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.Undefined;
 
@@ -29,14 +30,18 @@ public final class CommonConfigBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length < 2 || args[0] == null || args[0] == Undefined.INSTANCE) {
-                    throw new IllegalArgumentException("CommonConfig.define(name, defaults) 需要配置名称与默认对象");
+                    throw ScriptRuntime.typeError(callCx, "CommonConfig.define(name, defaults) 需要配置名称与默认对象");
                 }
                 String name = callCx.toString(args[0]).trim();
                 Object normalized = SyncValueCodec.normalizeFromJs(callCx, args[1]);
                 if (!(normalized instanceof Map<?, ?> defMap)) {
-                    throw new IllegalArgumentException("CommonConfig.define 的默认值必须是普通对象");
+                    throw ScriptRuntime.typeError(callCx, "CommonConfig.define 的默认值必须是普通对象");
                 }
-                CommonConfigManager.define(side, name, (Map<String, Object>) defMap);
+                try {
+                    CommonConfigManager.define(side, name, (Map<String, Object>) defMap);
+                } catch (IllegalArgumentException ex) {
+                    throw ScriptRuntime.typeError(callCx, ex.getMessage());
+                }
                 SyncedConfigJS view = new SyncedConfigJS(side, name);
                 view.setParentScope(callScope);
                 return view;
@@ -47,7 +52,7 @@ public final class CommonConfigBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length == 0 || args[0] == null || args[0] == Undefined.INSTANCE) {
-                    throw new IllegalArgumentException("CommonConfig.get(name) 缺少配置名称");
+                    throw ScriptRuntime.typeError(callCx, "CommonConfig.get(name) 缺少配置名称");
                 }
                 String name = callCx.toString(args[0]).trim();
                 SyncedConfigJS view = new SyncedConfigJS(side, name);
@@ -60,7 +65,7 @@ public final class CommonConfigBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (side == ScriptType.CLIENT) {
-                    throw new UnsupportedOperationException("客户端不能直接重载服务端共享配置，请使用 /commonjs reload");
+                    throw ScriptRuntime.typeError(callCx, "客户端不能直接重载服务端共享配置，请使用 /commonjs reload");
                 }
                 CommonConfigManager.reloadAllAndSync(SyncContainerStore.getActiveServer());
                 return Undefined.INSTANCE;

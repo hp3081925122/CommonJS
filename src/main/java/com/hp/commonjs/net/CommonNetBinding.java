@@ -11,6 +11,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.Undefined;
 import dev.latvian.mods.rhino.Wrapper;
@@ -139,11 +140,11 @@ public final class CommonNetBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length == 0 || args[0] == null || args[0] == Undefined.INSTANCE) {
-                    throw new IllegalArgumentException("CommonNet.channel(name, options?) 必须传入通道名");
+                    throw ScriptRuntime.typeError(callCx, "CommonNet.channel(name, options?) 必须传入通道名");
                 }
                 String channel = callCx.toString(args[0]).trim();
                 if (channel.isEmpty() || channel.length() > 128) {
-                    throw new IllegalArgumentException("CommonNet 通道名长度必须在 1~128 之间: " + channel);
+                    throw ScriptRuntime.typeError(callCx, "CommonNet 通道名长度必须在 1~128 之间: " + channel);
                 }
                 int rateLimit = parseRateLimit(callCx, args.length >= 2 ? args[1] : null);
                 CHANNEL_RATE_LIMITS.put(channel, rateLimit);
@@ -185,7 +186,7 @@ public final class CommonNetBinding {
                     return Undefined.INSTANCE;
                 }
                 if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                    throw new IllegalArgumentException("onServer 需要传入处理器函数 (player, data) => ...");
+                    throw ScriptRuntime.typeError(callCx, "onServer 需要传入处理器函数 (player, data) => ...");
                 }
                 CopyOnWriteArrayList<Callable> list = SERVER_HANDLERS.computeIfAbsent(channel, k -> new CopyOnWriteArrayList<>());
                 list.add(cb);
@@ -200,7 +201,7 @@ public final class CommonNetBinding {
                     return Undefined.INSTANCE;
                 }
                 if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                    throw new IllegalArgumentException("onClient 需要传入处理器函数 (data) => ...");
+                    throw ScriptRuntime.typeError(callCx, "onClient 需要传入处理器函数 (data) => ...");
                 }
                 CopyOnWriteArrayList<Callable> list = CLIENT_HANDLERS.computeIfAbsent(channel, k -> new CopyOnWriteArrayList<>());
                 list.add(cb);
@@ -212,7 +213,7 @@ public final class CommonNetBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (side != ScriptType.CLIENT) {
-                    throw new UnsupportedOperationException("sendToServer 仅可在客户端脚本中调用");
+                    throw ScriptRuntime.typeError(callCx, "sendToServer 仅可在客户端脚本中调用");
                 }
                 Object canonical = args.length > 0 ? SyncValueCodec.normalizeFromJs(callCx, args[0]) : null;
                 CompoundTag tag = SyncValueCodec.toNbt(canonical, CommonJSClientHandler.getClientRegistries());
@@ -224,13 +225,13 @@ public final class CommonNetBinding {
         handle.put(cx, "sendTo", handle, new BaseFunction() {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
-                ensureServer("sendTo");
+                ensureServer(callCx, "sendTo");
                 if (args.length < 1) {
-                    throw new IllegalArgumentException("sendTo(player, data) 缺少玩家参数");
+                    throw ScriptRuntime.typeError(callCx, "sendTo(player, data) 缺少玩家参数");
                 }
                 Object rawPlayer = args[0] instanceof Wrapper w ? w.unwrap() : args[0];
                 if (!(rawPlayer instanceof ServerPlayer serverPlayer)) {
-                    throw new IllegalArgumentException("sendTo 的第一个参数必须是 ServerPlayer");
+                    throw ScriptRuntime.typeError(callCx, "sendTo 的第一个参数必须是 ServerPlayer");
                 }
                 Object canonical = args.length >= 2 ? SyncValueCodec.normalizeFromJs(callCx, args[1]) : null;
                 CompoundTag tag = SyncValueCodec.toNbt(canonical, serverPlayer.registryAccess());
@@ -242,7 +243,7 @@ public final class CommonNetBinding {
         handle.put(cx, "sendToAll", handle, new BaseFunction() {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
-                ensureServer("sendToAll");
+                ensureServer(callCx, "sendToAll");
                 MinecraftServer server = SyncContainerStore.getActiveServer();
                 if (server == null) {
                     return Undefined.INSTANCE;
@@ -257,13 +258,13 @@ public final class CommonNetBinding {
         handle.put(cx, "sendToDimension", handle, new BaseFunction() {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
-                ensureServer("sendToDimension");
+                ensureServer(callCx, "sendToDimension");
                 if (args.length < 1) {
-                    throw new IllegalArgumentException("sendToDimension(serverLevel, data) 缺少维度参数");
+                    throw ScriptRuntime.typeError(callCx, "sendToDimension(serverLevel, data) 缺少维度参数");
                 }
                 Object rawLevel = args[0] instanceof Wrapper w ? w.unwrap() : args[0];
                 if (!(rawLevel instanceof ServerLevel serverLevel)) {
-                    throw new IllegalArgumentException("sendToDimension 的第一个参数必须是 ServerLevel");
+                    throw ScriptRuntime.typeError(callCx, "sendToDimension 的第一个参数必须是 ServerLevel");
                 }
                 Object canonical = args.length >= 2 ? SyncValueCodec.normalizeFromJs(callCx, args[1]) : null;
                 CompoundTag tag = SyncValueCodec.toNbt(canonical, serverLevel.registryAccess());
@@ -275,13 +276,13 @@ public final class CommonNetBinding {
         handle.put(cx, "sendToTracking", handle, new BaseFunction() {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
-                ensureServer("sendToTracking");
+                ensureServer(callCx, "sendToTracking");
                 if (args.length < 1) {
-                    throw new IllegalArgumentException("sendToTracking(entity, data) 缺少实体参数");
+                    throw ScriptRuntime.typeError(callCx, "sendToTracking(entity, data) 缺少实体参数");
                 }
                 Object rawEntity = args[0] instanceof Wrapper w ? w.unwrap() : args[0];
                 if (!(rawEntity instanceof Entity entity)) {
-                    throw new IllegalArgumentException("sendToTracking 的第一个参数必须是 Entity");
+                    throw ScriptRuntime.typeError(callCx, "sendToTracking 的第一个参数必须是 Entity");
                 }
                 Object canonical = args.length >= 2 ? SyncValueCodec.normalizeFromJs(callCx, args[1]) : null;
                 CompoundTag tag = SyncValueCodec.toNbt(canonical, entity.registryAccess());
@@ -293,9 +294,9 @@ public final class CommonNetBinding {
         return handle;
     }
 
-    private void ensureServer(String methodName) {
+    private void ensureServer(Context cx, String methodName) {
         if (side != ScriptType.SERVER) {
-            throw new UnsupportedOperationException(methodName + " 仅可在服务端脚本中调用");
+            throw ScriptRuntime.typeError(cx, methodName + " 仅可在服务端脚本中调用");
         }
     }
 

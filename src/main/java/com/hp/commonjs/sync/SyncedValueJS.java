@@ -4,6 +4,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Undefined;
@@ -67,7 +68,7 @@ public final class SyncedValueJS extends ScriptableObject {
                 @Override
                 public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                     if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                        throw new IllegalArgumentException("onChange 需要传入回调函数");
+                        throw ScriptRuntime.typeError(callCx, "onChange 需要传入回调函数");
                     }
                     Runnable unsub = SyncContainerStore.addListener(side, scope, key, playerId, cb);
                     return new BaseFunction() {
@@ -96,7 +97,7 @@ public final class SyncedValueJS extends ScriptableObject {
             SyncContainerStore.setValue(cx, side, scope, key, playerId, next);
             return;
         }
-        throw new UnsupportedOperationException("SyncValue 仅支持写入 .value 属性，不支持: " + name);
+        throw ScriptRuntime.typeError(cx, "SyncValue 仅支持写入 .value 属性，不支持: " + name);
     }
 
     @Override

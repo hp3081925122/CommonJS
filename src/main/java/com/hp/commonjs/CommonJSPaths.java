@@ -1,18 +1,18 @@
 package com.hp.commonjs;
 
-import dev.latvian.mods.kubejs.KubeJSPaths;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * CommonJS 路径常量与目录初始化工具：
- * 统一管理 kubejs/common_scripts 与 config/commonjs 目录，并在配置读写时提供路径穿越防护。
+ * CommonJS 路径常量与目录初始化工具（1.21.1 NeoForge）：
+ * 通过 FMLPaths 解析 kubejs/common_scripts 与 config/commonjs，避免并行模组构造阶段产生初始化顺序依赖。
  */
 public final class CommonJSPaths {
-    public static final Path COMMON_SCRIPTS = KubeJSPaths.DIRECTORY.resolve("common_scripts");
-    public static final Path CONFIG_DIR = KubeJSPaths.GAMEDIR.resolve("config").resolve("commonjs");
+    public static final Path COMMON_SCRIPTS = FMLPaths.GAMEDIR.get().resolve("kubejs").resolve("common_scripts");
+    public static final Path CONFIG_DIR = FMLPaths.CONFIGDIR.get().resolve("commonjs");
 
     private CommonJSPaths() {
     }

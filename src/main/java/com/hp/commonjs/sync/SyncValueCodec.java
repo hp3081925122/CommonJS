@@ -7,6 +7,7 @@ import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
 import dev.latvian.mods.rhino.Function;
 import dev.latvian.mods.rhino.NativeArray;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Undefined;
@@ -54,6 +55,16 @@ public final class SyncValueCodec {
     private static final byte TYPE_COMPOUND_TAG = 10;
 
     private SyncValueCodec() {
+    }
+
+    /**
+     * 在 Rhino 上下文中抛出可被 JS try/catch 捕获的 TypeError；无上下文时回退为 IllegalArgumentException。
+     */
+    public static RuntimeException typeError(@Nullable Context cx, String message) {
+        if (cx != null) {
+            return ScriptRuntime.typeError(cx, message);
+        }
+        return new IllegalArgumentException(message);
     }
 
     /**
@@ -335,10 +346,10 @@ public final class SyncValueCodec {
             return null;
         }
         if (depth > MAX_DEPTH) {
-            throw new IllegalArgumentException("同步数据嵌套深度超过上限 (" + MAX_DEPTH + ")，请检查是否存在过深嵌套");
+            throw typeError(cx, "同步数据嵌套深度超过上限 (" + MAX_DEPTH + ")，请检查是否存在过深嵌套");
         }
         if (++nodeCounter[0] > MAX_NODES) {
-            throw new IllegalArgumentException("同步数据节点数量超过上限 (" + MAX_NODES + ")，请避免在单个同步键中放入超大集合");
+            throw typeError(cx, "同步数据节点数量超过上限 (" + MAX_NODES + ")，请避免在单个同步键中放入超大集合");
         }
 
         // 先处理 CommonJS 自身的同步句柄（取其底层快照副本）
@@ -363,11 +374,11 @@ public final class SyncValueCodec {
 
         // 严格拒绝不可序列化的运行期对象与函数闭包
         if (unwrapped instanceof Function || unwrapped instanceof Callable) {
-            throw new IllegalArgumentException("同步数据不允许包含 JS 函数/闭包");
+            throw typeError(cx, "同步数据不允许包含 JS 函数/闭包");
         }
         if (unwrapped instanceof Entity || unwrapped instanceof Level
                 || unwrapped instanceof BlockEntity || unwrapped instanceof MinecraftServer) {
-            throw new IllegalArgumentException("同步数据不允许直接包含实体/世界/方块实体/服务端实例: " + unwrapped.getClass().getSimpleName());
+            throw typeError(cx, "同步数据不允许直接包含实体/世界/方块实体/服务端实例: " + unwrapped.getClass().getSimpleName());
         }
 
         if (unwrapped instanceof Boolean b) {
@@ -379,7 +390,7 @@ public final class SyncValueCodec {
         if (unwrapped instanceof Number num) {
             double d = num.doubleValue();
             if (Double.isNaN(d) || Double.isInfinite(d)) {
-                throw new IllegalArgumentException("同步数据不允许包含 NaN 或 Infinity");
+                throw typeError(cx, "同步数据不允许包含 NaN 或 Infinity");
             }
             if (num instanceof Byte || num instanceof Short || num instanceof Integer || num instanceof Long) {
                 return num.longValue();
@@ -404,7 +415,7 @@ public final class SyncValueCodec {
 
         // 环检测（集合、数组与 JS 对象）
         if (visiting.put(unwrapped, Boolean.TRUE) != null) {
-            throw new IllegalArgumentException("检测到同步数据存在循环引用，无法序列化");
+            throw typeError(cx, "检测到同步数据存在循环引用，无法序列化");
         }
         try {
             if (unwrapped instanceof NativeArray nativeArr) {
@@ -456,7 +467,7 @@ public final class SyncValueCodec {
             visiting.remove(unwrapped);
         }
 
-        throw new IllegalArgumentException("不支持同步的数据类型: " + unwrapped.getClass().getName()
+        throw typeError(cx, "不支持同步的数据类型: " + unwrapped.getClass().getName()
                 + "（仅支持基础类型、数组、对象、ItemStack、BlockPos、ResourceLocation、CompoundTag）");
     }
 }

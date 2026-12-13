@@ -4,6 +4,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Symbol;
@@ -160,7 +161,7 @@ public final class SyncedArrayJS extends ScriptableObject implements SymbolScrip
     public void put(Context cx, int index, Scriptable start, Object value) {
         SyncContainerStore.ensureWritable(cx, side, rootKey);
         if (index < 0) {
-            throw new IllegalArgumentException("同步数组索引不能为负数: " + index);
+            throw ScriptRuntime.typeError(cx, "同步数组索引不能为负数: " + index);
         }
         Object normalized = SyncValueCodec.normalizeFromJs(cx, value);
         List<Object> list = backingList();
@@ -186,7 +187,7 @@ public final class SyncedArrayJS extends ScriptableObject implements SymbolScrip
             notifyMutated();
             return;
         }
-        throw new UnsupportedOperationException("SyncArray 不支持自定义命名属性赋值: " + name);
+        throw ScriptRuntime.typeError(cx, "SyncArray 不支持自定义命名属性赋值: " + name);
     }
 
     @Override
@@ -331,7 +332,7 @@ public final class SyncedArrayJS extends ScriptableObject implements SymbolScrip
                 @Override
                 public Object call(Context cx, Scriptable scopeObj, Scriptable thisObj, Object[] args) {
                     if (args.length < 2) {
-                        throw new IllegalArgumentException("set(index, value) 需要 2 个参数");
+                        throw ScriptRuntime.typeError(cx, "set(index, value) 需要 2 个参数");
                     }
                     put(cx, (int) cx.toNumber(args[0]), SyncedArrayJS.this, args[1]);
                     return SyncedArrayJS.this;
@@ -355,7 +356,7 @@ public final class SyncedArrayJS extends ScriptableObject implements SymbolScrip
                     SyncContainerStore.ensureWritable(cx, side, rootKey);
                     Object normalized = args.length > 0 ? SyncValueCodec.normalizeFromJs(cx, args[0]) : new ArrayList<>();
                     if (!(normalized instanceof List<?> newItems)) {
-                        throw new IllegalArgumentException("replaceAll 需要传入数组参数");
+                        throw ScriptRuntime.typeError(cx, "replaceAll 需要传入数组参数");
                     }
                     List<Object> list = backingList();
                     list.clear();
@@ -531,7 +532,7 @@ public final class SyncedArrayJS extends ScriptableObject implements SymbolScrip
                 @Override
                 public Object call(Context cx, Scriptable scopeObj, Scriptable thisObj, Object[] args) {
                     if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                        throw new IllegalArgumentException("onChange 需要传入回调函数");
+                        throw ScriptRuntime.typeError(cx, "onChange 需要传入回调函数");
                     }
                     Runnable unsub = SyncContainerStore.addListener(side, scope, rootKey, playerId, cb);
                     return new BaseFunction() {

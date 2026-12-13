@@ -73,7 +73,7 @@ public final class SyncedConfigJS extends ScriptableObject {
                 @Override
                 public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                     if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                        throw new IllegalArgumentException("$onChange 需要传入回调函数");
+                        throw ScriptRuntime.typeError(callCx, "$onChange 需要传入回调函数");
                     }
                     Runnable unsub = CommonConfigManager.addListener(side, name, cb);
                     return new BaseFunction() {

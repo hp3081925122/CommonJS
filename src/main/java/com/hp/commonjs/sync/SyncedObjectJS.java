@@ -4,6 +4,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Undefined;
@@ -155,7 +156,7 @@ public final class SyncedObjectJS extends ScriptableObject {
         SyncContainerStore.ensureWritable(cx, side, rootKey);
         Object normalized = SyncValueCodec.normalizeFromJs(cx, patchRaw);
         if (!(normalized instanceof Map<?, ?> patchMap)) {
-            throw new IllegalArgumentException("$assign 需要传入普通对象参数");
+            throw ScriptRuntime.typeError(cx, "$assign 需要传入普通对象参数");
         }
         Map<String, Object> map = backingMap();
         for (Map.Entry<?, ?> entry : patchMap.entrySet()) {
@@ -168,7 +169,7 @@ public final class SyncedObjectJS extends ScriptableObject {
         SyncContainerStore.ensureWritable(cx, side, rootKey);
         Object normalized = SyncValueCodec.normalizeFromJs(cx, nextRaw);
         if (!(normalized instanceof Map<?, ?> nextMap)) {
-            throw new IllegalArgumentException("$replace 需要传入普通对象参数");
+            throw ScriptRuntime.typeError(cx, "$replace 需要传入普通对象参数");
         }
         Map<String, Object> map = backingMap();
         map.clear();
@@ -197,7 +198,7 @@ public final class SyncedObjectJS extends ScriptableObject {
                 @Override
                 public Object call(Context cx, Scriptable scopeObj, Scriptable thisObj, Object[] args) {
                     if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                        throw new IllegalArgumentException("$onChange 需要传入回调函数");
+                        throw ScriptRuntime.typeError(cx, "$onChange 需要传入回调函数");
                     }
                     Runnable unsub = SyncContainerStore.addListener(side, scope, rootKey, playerId, cb);
                     return new BaseFunction() {

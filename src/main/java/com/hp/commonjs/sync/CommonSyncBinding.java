@@ -4,6 +4,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.Undefined;
 
@@ -30,7 +31,7 @@ public final class CommonSyncBinding {
                 ? SyncValueCodec.normalizeFromJs(cx, args[1])
                 : new ArrayList<>();
         if (!(initial instanceof List<?>)) {
-            throw new IllegalArgumentException("SyncArray('" + key + "') 初始值必须是数组");
+            throw ScriptRuntime.typeError(cx, "SyncArray('" + key + "') 初始值必须是数组");
         }
         SyncOptions options = args.length >= 3 ? SyncOptions.parse(cx, args[2]) : SyncOptions.DEFAULT;
         SyncContainerStore.registerDefinition(side, key, SyncScope.GLOBAL, SyncKind.ARRAY, initial, options);
@@ -45,7 +46,7 @@ public final class CommonSyncBinding {
                 ? SyncValueCodec.normalizeFromJs(cx, args[1])
                 : new LinkedHashMap<>();
         if (!(initial instanceof Map<?, ?>)) {
-            throw new IllegalArgumentException("SyncObject('" + key + "') 初始值必须是对象");
+            throw ScriptRuntime.typeError(cx, "SyncObject('" + key + "') 初始值必须是对象");
         }
         SyncOptions options = args.length >= 3 ? SyncOptions.parse(cx, args[2]) : SyncOptions.DEFAULT;
         SyncContainerStore.registerDefinition(side, key, SyncScope.GLOBAL, SyncKind.OBJECT, initial, options);
@@ -72,7 +73,7 @@ public final class CommonSyncBinding {
                 ? SyncValueCodec.normalizeFromJs(cx, args[1])
                 : new ArrayList<>();
         if (!(initial instanceof List<?>)) {
-            throw new IllegalArgumentException("SyncPlayerArray('" + key + "') 初始值必须是数组");
+            throw ScriptRuntime.typeError(cx, "SyncPlayerArray('" + key + "') 初始值必须是数组");
         }
         SyncOptions options = args.length >= 3 ? SyncOptions.parse(cx, args[2]) : SyncOptions.DEFAULT;
         SyncContainerStore.registerDefinition(side, key, SyncScope.PLAYER, SyncKind.ARRAY, initial, options);
@@ -87,7 +88,7 @@ public final class CommonSyncBinding {
                 ? SyncValueCodec.normalizeFromJs(cx, args[1])
                 : new LinkedHashMap<>();
         if (!(initial instanceof Map<?, ?>)) {
-            throw new IllegalArgumentException("SyncPlayerObject('" + key + "') 初始值必须是对象");
+            throw ScriptRuntime.typeError(cx, "SyncPlayerObject('" + key + "') 初始值必须是对象");
         }
         SyncOptions options = args.length >= 3 ? SyncOptions.parse(cx, args[2]) : SyncOptions.DEFAULT;
         SyncContainerStore.registerDefinition(side, key, SyncScope.PLAYER, SyncKind.OBJECT, initial, options);
@@ -110,10 +111,10 @@ public final class CommonSyncBinding {
 
     private static String requireKey(Context cx, Object[] args) {
         if (args.length == 0 || args[0] == null || args[0] == Undefined.INSTANCE) {
-            throw new IllegalArgumentException("同步容器必须传入非空字符串 key");
+            throw ScriptRuntime.typeError(cx, "同步容器必须传入非空字符串 key");
         }
         String key = cx.toString(args[0]).trim();
-        SyncContainerStore.validateKey(key);
+        SyncContainerStore.validateKey(cx, key);
         return key;
     }
 
@@ -166,7 +167,7 @@ public final class CommonSyncBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length < 2 || !(args[1] instanceof Callable cb)) {
-                    throw new IllegalArgumentException("CommonSync.onChange(target, callback) 参数不足");
+                    throw ScriptRuntime.typeError(callCx, "CommonSync.onChange(target, callback) 参数不足");
                 }
                 if (args[0] instanceof SyncedObjectJS so) {
                     Runnable unsub = SyncContainerStore.addListener(so.getSide(), so.getScope(), so.getRootKey(), so.getPlayerId(), cb);
@@ -182,7 +183,7 @@ public final class CommonSyncBinding {
                         return onChangeFn2.call(callCx, callScope, s, new Object[]{cb});
                     }
                 }
-                throw new IllegalArgumentException("CommonSync.onChange 的第一个参数必须是同步容器");
+                throw ScriptRuntime.typeError(callCx, "CommonSync.onChange 的第一个参数必须是同步容器");
             }
         });
 
@@ -190,7 +191,7 @@ public final class CommonSyncBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length < 2 || !(args[0] instanceof SyncedObjectJS so)) {
-                    throw new IllegalArgumentException("CommonSync.assign(syncObject, patch) 需要 SyncObject 与补丁对象");
+                    throw ScriptRuntime.typeError(callCx, "CommonSync.assign(syncObject, patch) 需要 SyncObject 与补丁对象");
                 }
                 so.assignFromJs(callCx, args[1]);
                 return so;
@@ -201,7 +202,7 @@ public final class CommonSyncBinding {
             @Override
             public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                 if (args.length < 2) {
-                    throw new IllegalArgumentException("CommonSync.replace(target, value) 需要 2 个参数");
+                    throw ScriptRuntime.typeError(callCx, "CommonSync.replace(target, value) 需要 2 个参数");
                 }
                 if (args[0] instanceof SyncedObjectJS so) {
                     so.replaceFromJs(callCx, args[1]);
@@ -213,7 +214,7 @@ public final class CommonSyncBinding {
                         return c.call(callCx, callScope, sa, new Object[]{args[1]});
                     }
                 }
-                throw new IllegalArgumentException("CommonSync.replace 仅支持 SyncArray 或 SyncObject");
+                throw ScriptRuntime.typeError(callCx, "CommonSync.replace 仅支持 SyncArray 或 SyncObject");
             }
         });
 
@@ -233,7 +234,7 @@ public final class CommonSyncBinding {
                         return c.call(callCx, callScope, sa, new Object[0]);
                     }
                 }
-                throw new IllegalArgumentException("CommonSync.clear 仅支持 SyncArray 或 SyncObject");
+                throw ScriptRuntime.typeError(callCx, "CommonSync.clear 仅支持 SyncArray 或 SyncObject");
             }
         });
 

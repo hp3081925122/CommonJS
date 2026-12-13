@@ -79,13 +79,17 @@ public final class SyncContainerStore {
         return scope.name() + ":" + key;
     }
 
-    public static void validateKey(String key) {
+    public static void validateKey(@Nullable Context cx, String key) {
         if (key == null || key.isBlank()) {
-            throw new IllegalArgumentException("同步容器 key 不能为空");
+            throw SyncValueCodec.typeError(cx, "同步容器 key 不能为空");
         }
         if (key.length() > 128) {
-            throw new IllegalArgumentException("同步容器 key 长度不能超过 128: " + key);
+            throw SyncValueCodec.typeError(cx, "同步容器 key 长度不能超过 128: " + key);
         }
+    }
+
+    public static void validateKey(String key) {
+        validateKey(null, key);
     }
 
     /**
@@ -108,6 +112,12 @@ public final class SyncContainerStore {
             if (scope == SyncScope.GLOBAL) {
                 initServerGlobalValue(def);
             } else {
+                // 非持久化且不保留的按玩家键在重载时先清理历史离线缓存，避免旧值残留
+                if (!def.options().persist() && !def.options().keepOnReload()) {
+                    for (Map<String, Object> pMap : SERVER_PLAYER.values()) {
+                        pMap.remove(def.key());
+                    }
+                }
                 // 若已有在线玩家（例如运行时 /reload），立即为在线玩家补齐该键
                 MinecraftServer server = activeServer;
                 if (server != null) {
@@ -171,7 +181,7 @@ public final class SyncContainerStore {
             playerMap.putIfAbsent(def.key(), SyncValueCodec.deepCopy(def.defaultValue()));
             return;
         }
-        if (def.options().keepOnReload() && playerMap.containsKey(def.key())) {
+        if (playerMap.containsKey(def.key())) {
             return;
         }
         playerMap.put(def.key(), SyncValueCodec.deepCopy(def.defaultValue()));
@@ -263,7 +273,7 @@ public final class SyncContainerStore {
             markDirty(side, scope, key, null);
         } else {
             if (playerId == null) {
-                throw new IllegalStateException("服务端写入按玩家同步容器必须指定玩家: " + key);
+                throw SyncValueCodec.typeError(cx, "服务端写入按玩家同步容器必须指定玩家: " + key);
             }
             Map<String, Object> pMap = SERVER_PLAYER.computeIfAbsent(playerId, id -> new ConcurrentHashMap<>());
             if (canonicalValue == null) {
@@ -385,6 +395,8 @@ public final class SyncContainerStore {
     }
 
     public static void onPlayerClone(ServerPlayer original, ServerPlayer clone) {
+        // 先将同 tick 待刷盘的持久化变更写入旧实体 NBT，避免死亡重生瞬间丢失当帧写入
+        flushPlayerPersistence(original);
         CompoundTag oldSync = original.getPersistentData().getCompound(PLAYER_NBT_KEY);
         if (!oldSync.isEmpty()) {
             clone.getPersistentData().put(PLAYER_NBT_KEY, oldSync.copy());

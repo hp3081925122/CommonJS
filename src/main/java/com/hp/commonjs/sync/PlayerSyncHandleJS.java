@@ -4,6 +4,7 @@ import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.rhino.BaseFunction;
 import dev.latvian.mods.rhino.Callable;
 import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.ScriptRuntime;
 import dev.latvian.mods.rhino.Scriptable;
 import dev.latvian.mods.rhino.ScriptableObject;
 import dev.latvian.mods.rhino.Undefined;
@@ -51,9 +52,13 @@ public final class PlayerSyncHandleJS extends ScriptableObject {
             return uuid;
         }
         if (unwrapped instanceof CharSequence cs) {
-            return UUID.fromString(cs.toString().trim());
+            try {
+                return UUID.fromString(cs.toString().trim());
+            } catch (IllegalArgumentException ex) {
+                throw ScriptRuntime.typeError(cx, "of(player) 传入的玩家 UUID 格式非法: " + cs);
+            }
         }
-        throw new IllegalArgumentException("of(player) 需要传入 Player 实例或玩家 UUID 字符串，实际为: " + raw);
+        throw ScriptRuntime.typeError(cx, "of(player) 需要传入 Player 实例或玩家 UUID 字符串，实际为: " + raw);
     }
 
     @Override
@@ -62,7 +67,7 @@ public final class PlayerSyncHandleJS extends ScriptableObject {
             case "$key" -> key;
             case "local" -> {
                 if (side == ScriptType.SERVER) {
-                    throw new UnsupportedOperationException("服务端没有单一本地玩家，请使用 .of(player) 访问指定玩家数据: " + key);
+                    throw ScriptRuntime.typeError(cx, "服务端没有单一本地玩家，请使用 .of(player) 访问指定玩家数据: " + key);
                 }
                 yield createHandleFor(start, null);
             }
@@ -73,7 +78,7 @@ public final class PlayerSyncHandleJS extends ScriptableObject {
                         return createHandleFor(callScope, null);
                     }
                     if (args.length == 0 || args[0] == null || args[0] == Undefined.INSTANCE) {
-                        throw new IllegalArgumentException("of(player) 缺少玩家参数");
+                        throw ScriptRuntime.typeError(callCx, "of(player) 缺少玩家参数");
                     }
                     UUID uuid = extractPlayerUuid(callCx, args[0]);
                     return createHandleFor(callScope, uuid);
@@ -83,7 +88,7 @@ public final class PlayerSyncHandleJS extends ScriptableObject {
                 @Override
                 public Object call(Context callCx, Scriptable callScope, Scriptable thisObj, Object[] args) {
                     if (args.length == 0 || !(args[0] instanceof Callable cb)) {
-                        throw new IllegalArgumentException("onLocalChange 需要传入回调函数");
+                        throw ScriptRuntime.typeError(callCx, "onLocalChange 需要传入回调函数");
                     }
                     Runnable unsub = SyncContainerStore.addListener(side, SyncScope.PLAYER, key, null, cb);
                     return new BaseFunction() {

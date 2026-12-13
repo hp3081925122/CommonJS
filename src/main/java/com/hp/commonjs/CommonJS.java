@@ -9,6 +9,7 @@ import com.hp.commonjs.sync.SyncContainerStore;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -32,12 +33,13 @@ public final class CommonJS {
 
         modEventBus.addListener(CommonJSNetwork::register);
 
-        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        // 生命周期加载钩子使用 HIGH 优先级，确保在 KubeJS 的 ServerEvents.loaded / PlayerEvents.loggedIn / cloned 之前完成持久化恢复与初始化
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
-        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
-        NeoForge.EVENT_BUS.addListener(this::onPlayerClone);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, this::onPlayerClone);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
         if (dist.isClient()) {
