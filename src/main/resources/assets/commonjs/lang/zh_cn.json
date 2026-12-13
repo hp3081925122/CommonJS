@@ -1,0 +1,10 @@
+{
+  "command.commonjs.reload.success": "[CommonJS] 已重载共享配置、服务端脚本并向所有在线客户端同步快照与刷新脚本。",
+  "command.commonjs.reload_client.success": "[CommonJS] 已重新加载客户端脚本与客户端侧 common_scripts。",
+  "command.commonjs.dump.empty": "[CommonJS] 当前尚未注册任何同步容器。",
+  "command.commonjs.dump.entry": "[CommonJS] %s | 作用域=%s | 类型=%s | 持久化=%s | 当前值=%s",
+  "command.commonjs.dump.not_found": "[CommonJS] 未找到同步容器键：%s",
+  "command.commonjs.list.header": "[CommonJS] %s 端 common_scripts（共 %s 个文件）：",
+  "command.commonjs.list.loaded": "  [已加载] %s（阶段=%s，优先级=%s）",
+  "command.commonjs.list.skipped": "  [已跳过] %s（原因：%s）"
+}

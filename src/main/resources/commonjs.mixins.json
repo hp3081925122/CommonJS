@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hp.commonjs.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "commonjs.refmap.json",
+  "mixins": [
+    "ScriptManagerMixin",
+    "ScriptFileInfoMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
