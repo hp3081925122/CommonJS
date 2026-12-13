@@ -1,0 +1,10 @@
+{
+  "command.commonjs.reload.success": "[CommonJS] Reloaded shared configs, server scripts, synced snapshots, and notified online clients.",
+  "command.commonjs.reload_client.success": "[CommonJS] Reloaded client scripts and common_scripts on client.",
+  "command.commonjs.dump.empty": "[CommonJS] No synced containers registered yet.",
+  "command.commonjs.dump.entry": "[CommonJS] %s | scope=%s | kind=%s | persist=%s | value=%s",
+  "command.commonjs.dump.not_found": "[CommonJS] Synced container key not found: %s",
+  "command.commonjs.list.header": "[CommonJS] %s common_scripts (%s files):",
+  "command.commonjs.list.loaded": "  [LOADED] %s (order=%s, priority=%s)",
+  "command.commonjs.list.skipped": "  [SKIPPED] %s (%s)"
+}
